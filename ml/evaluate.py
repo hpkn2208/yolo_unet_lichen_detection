@@ -23,9 +23,6 @@ Metrics
   Image level (label from the area rule, see configs/final_config.yaml)
     * 3x3 confusion matrix, 3-class accuracy, macro-F1.
     * One-vs-rest Sensitivity / Specificity / Precision / F1 / Accuracy for OLP and for other.
-  95% confidence intervals (images treated as independent)
-    * Image-level proportions: Wilson score interval.
-    * Mean Dice / IoU: percentile bootstrap over images (10000 resamples, seed 42).
 """
 from __future__ import annotations
 
@@ -78,22 +75,6 @@ def one_vs_rest(cm: np.ndarray, c: int) -> dict:
     fp = cm[:, c].sum() - tp
     tn = cm.sum() - tp - fn - fp
     return binary_metrics(tp, fp, fn, tn)
-
-
-def wilson(k: int, n: int) -> list:
-    """95% Wilson score interval of the proportion k / n."""
-    if not n:
-        return [float("nan"), float("nan")]
-    z, p = 1.959964, k / n
-    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
-    half = z * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5 / (1 + z * z / n)
-    return [float(centre - half), float(centre + half)]
-
-
-def bootstrap_mean(x: np.ndarray) -> list:
-    """95% percentile bootstrap interval of the mean."""
-    means = np.nanmean(np.random.default_rng(42).choice(x, size=(10000, len(x))), axis=1)
-    return np.percentile(means, [2.5, 97.5]).tolist()
 
 
 def collect(test_dir: Path):
@@ -193,12 +174,7 @@ def main():
         "accuracy_3class": img_acc,
         "macro_f1": float(np.nanmean([per_class_img[n]["f1"] for n in NAMES])),
         "one_vs_rest": per_class_img,
-        "accuracy_3class_ci95": wilson(int(np.trace(img_cm)), int(img_cm.sum())),
     }
-    for r in per_class_img.values():
-        tp, fp, fn, tn = r["tp"], r["fp"], r["fn"], r["tn"]
-        r["ci95"] = {"accuracy": wilson(tp + tn, tp + fp + fn + tn), "sensitivity": wilson(tp, tp + fn),
-                     "specificity": wilson(tn, tn + fp), "precision": wilson(tp, tp + fp)}
     for c in (1, 2):
         d, u = np.array(per_img_dice[c]), np.array(per_img_iou[c])
         ovr = one_vs_rest(pix_cm, c)
@@ -206,7 +182,6 @@ def main():
             "n_images_with_lesion": len(d),
             "dice_mean": float(np.nanmean(d)), "dice_sd": float(np.nanstd(d, ddof=1)),
             "iou_mean": float(np.mean(u)), "iou_sd": float(np.std(u, ddof=1)),
-            "dice_mean_ci95": bootstrap_mean(d), "iou_mean_ci95": bootstrap_mean(u),
             "specificity_on_lesion_free_images": safe_div(neg_tn[c], neg_tn[c] + neg_fp[c]),
             "pooled_one_vs_rest": ovr,
             "pooled_dice": safe_div(2 * ovr["tp"], 2 * ovr["tp"] + ovr["fp"] + ovr["fn"]),
@@ -293,26 +268,6 @@ def write_summary(m: dict, path: Path):
                  f"{fmt(o['f1'])} | {fmt(o['accuracy'], True)} |")
     L += ["", "Dice/IoU are averaged per image over the images whose ground truth contains the class. "
           "Pooled columns use all pixels of all images.", ""]
-
-    def ci(value: float, bounds: list) -> str:
-        return f"{fmt(value, True)} ({bounds[0] * 100:.1f} to {bounds[1] * 100:.1f})"
-
-    L += ["## 95% confidence intervals", "",
-          f"3-class accuracy: {ci(il['accuracy_3class'], il['accuracy_3class_ci95'])}", "",
-          "| Class (one-vs-rest) | Accuracy | Sensitivity | Specificity | Precision |", "|---|---|---|---|---|"]
-    for n in il["labels"]:
-        r = il["one_vs_rest"][n]
-        L.append(f"| {n} | " + " | ".join(ci(r[k], r["ci95"][k])
-                                        for k in ("accuracy", "sensitivity", "specificity", "precision")) + " |")
-    L += ["", "| Class | Dice, mean | IoU, mean |", "|---|---|---|"]
-    for n in ("olp", "other"):
-        p = pl[n]
-        L.append(f"| {n} | " + " | ".join(
-            f"{fmt(p[k + '_mean'])} ({fmt(p[k + '_mean_ci95'][0])} to {fmt(p[k + '_mean_ci95'][1])})"
-            for k in ("dice", "iou")) + " |")
-    L += ["", "Proportions use the Wilson score interval; mean Dice / IoU use a percentile bootstrap over images "
-          "(10000 resamples, seed 42). Images are treated as independent. No interval is given for F1 or for the "
-          "pooled pixel columns.", ""]
     path.write_text("\n".join(L), encoding="utf-8")
 
 
