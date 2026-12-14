@@ -9,6 +9,7 @@ import os
 import io
 import base64
 import hashlib
+import hmac
 from pathlib import Path
 from datetime import datetime
 
@@ -327,33 +328,46 @@ if not unet_models:
     st.error(f"No UNet checkpoints found in {UNET_DIR}/UNet_fold{{k}}_best.pth")
     st.stop()
 
-# ── Feedback download ─────────────────────────────────────────────────────────
+# ── Feedback administration (admin only) ──────────────────────────────────────
+# Exporting or deleting ALL feedback needs `admin_password` from Streamlit secrets.
+# Without that secret both actions stay disabled.
 st.sidebar.divider()
 st.sidebar.markdown("### Feedback")
-if st.sidebar.button("Download Feedback ZIP"):
-    zip_path = create_feedback_zip()
-    if zip_path and zip_path.exists():
-        with open(zip_path, "rb") as f:
-            st.sidebar.download_button(
-                "⬇ Download feedback_data.zip",
-                data=f.read(),
-                file_name=f"feedback_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip",
-                mime="application/zip",
-            )
-    else:
-        st.sidebar.info("No feedback yet.")
+admin_password = str(st.secrets.get("admin_password", ""))
+is_admin = False
+if not admin_password:
+    st.sidebar.caption("Download and delete are disabled: no admin password is configured.")
+else:
+    entered = st.sidebar.text_input("Admin password", type="password")
+    is_admin = hmac.compare_digest(entered.encode(), admin_password.encode())
+    if entered and not is_admin:
+        st.sidebar.error("Wrong password.")
 
-# ── Danger zone ────────────────────────────────────────────────────────────────
-feedback_count = count_feedback()
-if feedback_count:
-    with st.sidebar.expander("⚠️ Danger zone"):
-        st.warning("This permanently deletes every feedback entry and its images. This cannot be undone.")
-        st.caption(f"{feedback_count} feedback entries currently stored.")
-        confirm_delete = st.checkbox("I understand this will permanently delete all feedback data")
-        if st.button("Remove All Feedback", disabled=not confirm_delete):
-            delete_all_feedback()
-            st.success("All feedback removed.")
-            st.rerun()
+if is_admin:
+    if st.sidebar.button("Download Feedback ZIP"):
+        zip_path = create_feedback_zip()
+        if zip_path and zip_path.exists():
+            with open(zip_path, "rb") as f:
+                st.sidebar.download_button(
+                    "⬇ Download feedback_data.zip",
+                    data=f.read(),
+                    file_name=f"feedback_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip",
+                    mime="application/zip",
+                )
+        else:
+            st.sidebar.info("No feedback yet.")
+
+    # ── Danger zone ──
+    feedback_count = count_feedback()
+    if feedback_count:
+        with st.sidebar.expander("⚠️ Danger zone"):
+            st.warning("This permanently deletes every feedback entry and its images. This cannot be undone.")
+            st.caption(f"{feedback_count} feedback entries currently stored.")
+            confirm_delete = st.checkbox("I understand this will permanently delete all feedback data")
+            if st.button("Remove All Feedback", disabled=not confirm_delete):
+                delete_all_feedback()
+                st.success("All feedback removed.")
+                st.rerun()
 
 st.divider()
 

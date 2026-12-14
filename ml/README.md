@@ -60,6 +60,15 @@ out = OLPPipeline().predict(cv2.cvtColor(cv2.imread("photo.jpg"), cv2.COLOR_BGR2
 print(out["label"], out["olp_pct"], out["other_pct"])      # out["mask"]: 0 normal, 1 OLP, 2 other
 ```
 
+## Check the data (needs the data)
+
+```bash
+python ml/check_data.py --dev UNET_DATA --test TEST_DIR --yolo YOLO_DATASET --crop-check
+```
+
+Reports missing or invalid masks and images shared between test and training data, and
+writes the report to [`data/checks/`](data/checks/summary.md).
+
 ## 4. Retrain from scratch (needs the data)
 
 | Step | Command | Output |
@@ -78,9 +87,8 @@ training-image list of the original run.
 
 * Splits are by image, not by patient (patient IDs are not available); fold metrics are measured on the validation
   fold that also selects the checkpoint (slightly optimistic). YOLO validation metrics are likewise validation, not test, metrics.
-* The 89-image test set is small (29–30 images per class); no confidence intervals are provided.
-* The development set contains a few look-alike images (13 pairs, see [`data/README.md`](data/README.md)); 12 of the pairs fall into
-  different folds, so the cross-validation scores are slightly optimistic.
+* The 89-image test set is small (29–30 images per class); no confidence intervals are provided.* The test set was not used for training but was looked at during development: it is not a blind test.
+* No clinical or external validation; this is a research prototype, not a screening or diagnostic tool.
 
 ## 6. License
 

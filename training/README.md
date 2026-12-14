@@ -13,5 +13,7 @@ pipelines, with command-line arguments, are in [`../ml/`](../ml/README.md).
 * Dataset paths contain the placeholder `<kaggle-user>`; point them at your own Kaggle dataset.
 * YOLO dataset layout: `images/{train,val}`, `labels/{train,val}`, `data.yaml` (build it with `ml/prepare_yolo_data.py`).
 * U-Net dataset layout: `{normal,lichen,other}/{images,masks}/`.
-* The images, masks and annotations are clinical data and are not distributed (see [`../ml/data/README.md`](../ml/data/README.md)).
+* The images, masks and annotations are clinical data and are not permitted to be shared, including on request (see [`../ml/data/README.md`](../ml/data/README.md)).
+* The U-Net notebook is kept as it was run. It contains a fallback that filled a whole-image mask when a mask file was missing;
+  the mask check found no missing mask, so it never applied. The script `ml/train_unet_5fold.py` now stops with an error instead.
 * The U-Net notebook keeps its cell outputs (training log, learning curves, cross-validation summary); the YOLO notebook was saved without outputs.

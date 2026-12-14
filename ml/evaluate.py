@@ -92,8 +92,10 @@ def collect(test_dir: Path):
 def load_gt(mask_path: Path, cls: int, shape: tuple) -> tuple[np.ndarray, bool]:
     """GT class map: (mask > 0) * class id. Returns (map, was_resized)."""
     H, W = shape
-    if cls == 0 or not mask_path.exists():
+    if cls == 0:
         return np.zeros((H, W), dtype=np.uint8), False
+    if not mask_path.exists():
+        sys.exit(f"Missing mask: {mask_path}")
     m = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE)
     if m is None:
         sys.exit(f"Unreadable mask: {mask_path}")

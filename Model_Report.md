@@ -1,5 +1,7 @@
 # Oral Lesion Segmentation Model — Performance Summary
 
+**Status: research prototype.** It has not been validated for clinical screening or diagnosis and is not ready for that use.
+
 ## What the model does
 
 Given a photo of the oral cavity, the model locates and outlines (pixel-by-pixel) two types of lesions — **lichen planus** and **other oral lesions** — and distinguishes them from healthy tissue. The delivered pipeline runs in two stages: a detector locates the lesion region(s) in the photo, then a segmentation model traces the precise lesion boundary within that region.
@@ -7,6 +9,7 @@ Given a photo of the oral cavity, the model locates and outlines (pixel-by-pixel
 ## Test setup
 
 - Evaluated on an **89-image test set**: 30 healthy (normal) images, 29 lichen planus images, 30 other-lesion images. None of these images is in the training data (checked by image content, see `ml/data/README.md`).
+- Data split: 939 development images in 5-fold cross-validation (U-Net), 588 train and 185 validation images (detector), 89 test images kept apart. The clinical images are not permitted to be shared outside the study, including on request.
 - Model: YOLOv8s-seg detector + 5-model U-Net ensemble (averaged predictions, 384 x 384 input). All parameters are in `ml/configs/final_config.yaml`; the numbers below are produced by `python ml/evaluate.py` (full tables in `ml/results/`).
 
 ## Headline results
@@ -26,13 +29,16 @@ Deciding which of the three groups a whole photo belongs to (normal / lichen pla
 
 **How to read this**: Dice and IoU both measure how closely the model's outlined region matches the true lesion boundary drawn by a clinician — 1.0 would be a perfect pixel-for-pixel match, 0 means no overlap at all. They are only calculated on images that actually contain that lesion type (29 lichen images, 30 other-lesion images), since there is nothing to measure overlap against on a lesion-free image. The ± value is the spread between images. The pixel-level specificity column shows how rarely healthy pixels are marked as lesion; the whole-photo table shows how often a photo is given the right group.
 
-## What can be counted on
+## What the results show
 
-- **Lichen planus is found reliably** (82.8% of lichen photos), but the model often marks healthy mucosa as lichen planus: 14 of 30 normal photos were labelled lichen planus (image-level specificity 65.0%). It is best used as a screening aid whose output a clinician reviews.
+- **Most lichen planus photos are flagged** (82.8%), but the model often marks healthy mucosa as lichen planus: 14 of 30 normal photos were labelled lichen planus (image-level specificity 65.0%).
 - **Outline quality is moderate** (Dice 0.56 for lichen planus, 0.49 for other lesions) and varies a lot from photo to photo (± 0.32 to 0.35): some lesions are outlined well, others poorly.
 - **Other lesions are a harder target.** This category groups several visually distinct conditions together, so it is inherently harder than lichen planus alone. More training data per condition, or splitting it into finer categories, is the area to improve.
 
 ## Limitations to disclose
+
+- No clinical or external validation.
+- The test images were not used for training, but they were looked at during development, so this is not a blind test.- The model was developed on cropped lesion images, while the test uses full photographs.
 
 - Test set size is moderate (29-30 images per lesion type) and no confidence intervals are provided — treat the reported numbers as representative, not to 3-decimal-place precision.
 - Images were split by photograph, not by patient (no patient identifiers are available), so the check shows that no image is shared between training and test, not that no patient is.

@@ -1,6 +1,9 @@
 # Oral Lichen Detection System — Stage 3
 
-A two-stage AI system for detecting and segmenting oral lichen planus lesions from intraoral dental photographs. Built for single-patient longitudinal monitoring.
+A two-stage AI system for detecting and segmenting oral lichen planus lesions from intraoral dental photographs.
+
+> **Research prototype.** It has not been validated for clinical screening or diagnosis and must not be used to make
+> decisions about patient care.
 
 ---
 
@@ -99,6 +102,21 @@ Final pipeline, parameters above (`python ml/evaluate.py`, full tables in
 
 ---
 
+## Data split and limitations
+
+* **Split.** U-Net: 939 development images in stratified 5-fold cross-validation (by class, seed 42). YOLO: 588 train and
+  185 validation images (80/20, seed 42). Test: 89 separate images. All splits are by image; the data carry no patient identifiers.
+* **Image preparation.** The U-Net development images are 512 x 512 crops (lesion area plus 60 px; centre square for normal
+  mucosa). The test images are the full original photographs.
+* **Data availability.** The clinical images, masks and annotations are not permitted to be shared outside the study,
+  including on request.
+* **Limitations.**
+  * No clinical or external validation.
+  * Small test set (29–30 images per class), no confidence intervals.
+  * The test set was not used for training, but it was looked at during development, so it is not a blind test.
+  * Normal mucosa is often called OLP (14 of the 30 normal test images).
+---
+
 ## Project Structure
 
 ```
@@ -167,7 +185,7 @@ Open `http://localhost:8501` in your browser.
    - Full-image overlay with red (lichen) and green (other) regions
    - Percentage of image area classified as lichen / other
 4. Provide **feedback** on each prediction using the widget below each image
-5. Download all feedback as a ZIP from the sidebar for future retraining
+5. Administrators can download all feedback as a ZIP from the sidebar (password required)
 
 ---
 
@@ -195,7 +213,8 @@ Clinicians can mark each prediction as **Correct** or **Incorrect**. If incorrec
 | Wrong mask | `feedback_data/UNet_Bad_Mask/` |
 | Wrong class | `feedback_data/UNet_Wrong_Class/` |
 
-Each feedback entry saves the original image, overlay image, and a JSON metadata file. Use the **Download Feedback ZIP** button to export all collected data for retraining.
+Each feedback entry saves the original image, overlay image, and a JSON metadata file. Administrators can export all collected data with the **Download Feedback ZIP** button, or delete it with **Remove All Feedback**.
+Both need `admin_password` in the Streamlit secrets; if it is not set, both actions are disabled.
 
 ---
 

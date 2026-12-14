@@ -80,11 +80,10 @@ class SegDataset(Dataset):
         img = cv2.resize(img, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_LINEAR)
         mask_path = img_path.parent.parent / "masks" / f"{img_path.stem}.png"
         m = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE) if mask_path.exists() else None
-        if m is not None:
-            m = cv2.resize(m, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_NEAREST)
-            mask = (m > 0).astype(np.uint8) * cls
-        else:  # missing mask: whole image takes the image class (normal -> 0)
-            mask = np.full((IMG_SIZE, IMG_SIZE), cls, dtype=np.uint8)
+        if m is None:  # never invent a mask: stop instead of labelling the whole image as lesion
+            raise FileNotFoundError(f"Mask missing or unreadable for {img_path}: {mask_path}")
+        m = cv2.resize(m, (IMG_SIZE, IMG_SIZE), interpolation=cv2.INTER_NEAREST)
+        mask = (m > 0).astype(np.uint8) * cls
         out = self.augment(image=img, mask=mask)
         return out["image"], out["mask"].long()
 
