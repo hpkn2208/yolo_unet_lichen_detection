@@ -112,9 +112,11 @@ Final pipeline, parameters above (`python ml/evaluate.py`, full tables in
   including on request.
 * **Limitations.**
   * No clinical or external validation.
-  * Small test set (29–30 images per class), no confidence intervals.
+  * Small test set (29–30 images per class): the 95% confidence intervals are wide, for example 56.0 to 75.3% around the
+    3-class accuracy (see [`ml/results/metrics_summary.md`](ml/results/metrics_summary.md)).
   * The test set was not used for training, but it was looked at during development, so it is not a blind test.
   * Normal mucosa is often called OLP (14 of the 30 normal test images).
+
 ---
 
 ## Project Structure

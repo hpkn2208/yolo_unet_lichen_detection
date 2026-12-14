@@ -5,13 +5,13 @@
 | Model version | v1: `models/yolo_best.pt` + `models/unet_folds/UNet_fold{0-4}_best.pth` (SHA-256 in [`../weights_sha256.txt`](../weights_sha256.txt)) |
 | Configuration | [`../configs/final_config.yaml`](../configs/final_config.yaml) (also copied into `metrics.json`) |
 | Libraries | [`../requirements-ml.txt`](../requirements-ml.txt); Python and PyTorch versions of the run are in `metrics.json` |
-| Last re-run | 2026-12-14: per-image predictions, confusion matrices and all metrics identical to the files here |
+| Last re-run | 2026-12-15: per-image predictions, confusion matrices and metrics identical to the previous run; 95% confidence intervals added |
 
 ## Files
 
 | File | Content |
 |---|---|
-| `metrics_summary.md` | Accuracy, sensitivity, specificity, precision, F1, Dice, IoU and the image-level confusion matrix |
+| `metrics_summary.md` | Accuracy, sensitivity, specificity, precision, F1, Dice, IoU, the image-level confusion matrix and 95% confidence intervals |
 | `metrics.json` | The same numbers plus configuration, weight checksums and environment |
 | `per_image_results.csv` | Ground truth, prediction, lesion area and Dice / IoU for every test image |
 | `confusion_matrix_image_level.csv` / `.png` | 3 x 3 confusion matrix per image |

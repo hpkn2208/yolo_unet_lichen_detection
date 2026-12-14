@@ -87,7 +87,9 @@ training-image list of the original run.
 
 * Splits are by image, not by patient (patient IDs are not available); fold metrics are measured on the validation
   fold that also selects the checkpoint (slightly optimistic). YOLO validation metrics are likewise validation, not test, metrics.
-* The 89-image test set is small (29–30 images per class); no confidence intervals are provided.* The test set was not used for training but was looked at during development: it is not a blind test.
+* The 89-image test set is small (29–30 images per class), so the 95% confidence intervals are wide (see
+  [`results/metrics_summary.md`](results/metrics_summary.md)).
+* The test set was not used for training but was looked at during development: it is not a blind test.
 * No clinical or external validation; this is a research prototype, not a screening or diagnostic tool.
 
 ## 6. License

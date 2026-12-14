@@ -44,6 +44,7 @@ Notes for readers who compare the CSV files:
 * The *normal* test images (`n1`-`n40`) are not in the development set.
 * The data contain no patient identifiers, so the check shows that no image is shared between training and test, not that
   no patient is.
+
 ## Development images
 
 The U-Net development images are 512 x 512 crops: lesion area plus 60 px for OLP and other lesions, centre square for
